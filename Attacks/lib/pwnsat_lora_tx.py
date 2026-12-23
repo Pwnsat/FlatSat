@@ -10,8 +10,7 @@
 #
 # HackRF LoRa transmitter for the attack scripts in this repo. Mirror
 # image of PWNSAT-C3's live RX flowgraph (same gnuradio.lora_sdr LoRa
-# encoding blocks), but NOT a live GNU Radio flowgraph streaming to the
-# radio the way the RX side is -- read on for why.
+# encoding blocks), but rendered to a file and replayed (see below).
 #
 # NOTE: this must run under a Python that has `gnuradio` and
 # `gnuradio.lora_sdr` importable -- typically a Homebrew/system Python
@@ -25,14 +24,11 @@
 # New-firmware/ruplink.cpp's uplinkRadioConfigure(). Get any wrong and the
 # SX1262 never sees the packet.
 #
-# Why this renders to a file and shells out to hackrf_transfer instead of
-# streaming live through a GNU Radio soapy.sink: the live soapy.sink -> HackRF
-# path does not reliably reproduce a correct LoRa chirp on air. The same
-# block chain captured to a FILE produces textbook-correct LoRa baseband, and
-# hackrf_transfer replaying that file reproduces a clean chirp on air.
-# Conclusion: gr-lora_sdr's encoding is correct; something in GNU Radio's
-# live SoapySDR-sink streaming corrupts it. So this module keeps all LoRa
-# correctness in gr-lora_sdr and only changes how it reaches the antenna.
+# Renders to a file and replays with hackrf_transfer instead of streaming
+# live through a GNU Radio soapy.sink: the live sink -> HackRF path does not
+# reliably reproduce a correct LoRa chirp on air, while the same block chain
+# captured to a file and replayed does. gr-lora_sdr's encoding is kept intact;
+# only the path to the antenna changes.
 
 import os
 import shutil
@@ -88,21 +84,9 @@ def _render_baseband(raw_spp: bytes, *, bandwidth: int, spreading_factor: int,
     to the resulting raw complex64 (gr_complex) baseband IQ file.
 
     Feeds whitening over its STREAM input (is_hex=True), not its message
-    port. The message port corrupts any byte >=0x7F: whitening's message
-    handler calls pmt_symbol_to_string() internally and something
-    downstream re-encodes the result as UTF-8, silently turning one
-    high-value byte into two bytes (e.g. real byte 0xF7 arriving as the
-    two bytes C3 B7). A raw PDU (dict, u8vector) isn't a fix either --
-    whitening's message port rejects it outright ("wrong_type" from
-    pmt_symbol_to_string, it unconditionally expects a plain symbol).
-    Hex digits over the stream port are pure 7-bit ASCII, so there is no
-    string/encoding step in this path at all: nothing to mangle.
-
-    The block chain itself (header -> add_crc -> hamming_enc ->
-    interleaver -> gray_demap -> modulate) is unchanged: captured
-    straight from this chain, the preamble is 8 identical, cleanly swept
-    up-chirps exactly where the LoRa spec says they should be, at both
-    1x and 8x oversampling.
+    port: the message port corrupts any byte >=0x7F (a UTF-8 re-encode turns
+    one high byte into two), whereas hex over the stream port is pure 7-bit
+    ASCII with no encoding step to mangle.
     """
     frame_zero_padd = int(20 * (2 ** spreading_factor) * samp_rate / bandwidth)
 
@@ -161,15 +145,9 @@ def _hackrf_transfer(iq_path: Path, frequency: int, samp_rate: int,
                      tx_gain: int, amp: bool, verbose: bool = True) -> None:
     """Shells out to hackrf_transfer for the actual on-air transmission.
 
-    verbose=True (the default) prints the exact command and lets
-    hackrf_transfer's own stdout/stderr through live -- that output is
-    the HackRF driver itself confirming real RF activity (frequency
-    tuned, amp enabled, measured TX power, elapsed time), independent of
-    anything this script prints on its own. This project's whole point is
-    demonstrating that these are real over-the-air attacks, not just
-    local API calls dressed up to look like one -- verbose=False (a
-    script's --quiet flag) only makes sense for automated/scripted runs
-    that don't need a human watching.
+    verbose=True (the default) prints the command and lets hackrf_transfer's
+    own output through live (frequency, amp, measured TX power, elapsed) -- the
+    driver confirming real RF activity. verbose=False is for scripted runs.
     """
     hackrf_transfer = shutil.which("hackrf_transfer")
     if hackrf_transfer is None:
@@ -244,15 +222,11 @@ class PwnsatLoraTX:
         baseband IQ, then transmit it via hackrf_transfer. Blocks until
         the transmission is complete.
 
-        settle_s only needs to cover non-real-time flowgraph processing
-        now (rendering to a file, not pacing samples to real hardware),
-        so it can be much shorter than the old live-streaming version's
-        default -- 0.5s is generous margin for a packet that's a handful
-        of bytes.
+        settle_s only covers file-render processing (not pacing samples to
+        hardware), so 0.5s is generous for a handful of bytes.
 
-        verbose (default True): print the exact hackrf_transfer command
-        and let its own output through live, so it's visible proof this
-        went out over real RF -- see _hackrf_transfer()'s docstring.
+        verbose (default True): show hackrf_transfer's output live -- see
+        _hackrf_transfer()'s docstring.
         """
         cf32_path = _render_baseband(
             raw_spp,
@@ -281,10 +255,7 @@ def transmit_packet(raw_spp: bytes, frequency: int = UPLINK_FREQ_HZ,
     What every attacks/*.py script should call -- see
     attacks/07_resetc.py for the minimal usage pattern.
 
-    verbose (default True): show hackrf_transfer's own output live, so
-    there's visible proof this is a real RF transmission and not just a
-    local function call -- pass verbose=False (wire up a script's
-    --quiet flag) for unattended/scripted runs. See
-    PwnsatLoraTX.transmit()'s docstring."""
+    verbose (default True): show hackrf_transfer's output live; verbose=False
+    for unattended runs. See PwnsatLoraTX.transmit()'s docstring."""
     tb = PwnsatLoraTX(device_args=device_args, frequency=frequency, tx_gain=tx_gain)
     tb.transmit(raw_spp, settle_s=settle_s, verbose=verbose)

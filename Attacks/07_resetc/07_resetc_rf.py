@@ -33,7 +33,7 @@ _check_gnuradio()
 
 from pwnsat_lora_tx import UPLINK_FREQ_HZ, transmit_packet  # noqa: E402
 
-C3_BASE_URL = "http://127.0.0.1:8000"
+C3_BASE_URL = "http://127.0.0.1:8791"
 C3_LOGIN = {"username": "pwnsat", "password": "pwnsat"}
 
 

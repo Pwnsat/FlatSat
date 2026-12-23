@@ -72,9 +72,8 @@ int spp_tm_build_packet(space_packet_t *space_packet, uint8_t flag,
 
 // ---------------------------------------------------------------------
 // Secured-format path: prepends a fixed-length secondary header (a plain
-// counter, no crypto) between the primary header and the payload, and
-// sets the SecHdr flag. Used alongside spp_build_packet() above, which
-// builds the default (no secondary header) packet format.
+// counter, no crypto) between the primary header and the payload, and sets
+// the SecHdr flag. Used alongside the default spp_build_packet() above.
 // ---------------------------------------------------------------------
 static int spp_build_packet_with_sechdr(space_packet_t *space_packet,
                                         uint8_t type, uint8_t flag,

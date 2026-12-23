@@ -33,8 +33,7 @@ CATSNIFFER_BAUD = 115200
 
 # Mirrors New-firmware/rdownlink.h's downlink radio config exactly.
 DOWNLINK_FREQ_MHZ = 916.0
-DOWNLINK_BW_INDEX = 8  # this firmware's set_bw takes a table INDEX, not
-                       # kHz directly -- confirmed by hand: index 8 -> 250 kHz
+DOWNLINK_BW_INDEX = 8  # set_bw takes a table INDEX, not kHz: index 8 -> 250 kHz
 DOWNLINK_SF = 7
 DOWNLINK_CR = 5  # "4/5" -- already this firmware's own default
 
@@ -87,16 +86,8 @@ class CatSnifferRX:
                 )
         self.verbose = verbose
         self._ser = serial.Serial(port, CATSNIFFER_BAUD, timeout=0.2)
-        # A fresh USB-CDC open needs real settle time before the device's
-        # own UART/CLI is actually ready -- confirmed by hand (2026-07-17)
-        # that the very first command sent right after opening can arrive
-        # while the device is still finishing enumeration and gets
-        # silently mangled (a `set_freq 916.0` came back "Command not
-        # found", the frequency stayed at its power-on default, and the
-        # whole sweep ran against the wrong frequency with no visible
-        # error until someone actually read the config back). A bare
-        # newline first, discarded, flushes out that dead byte or two
-        # before anything that matters gets sent.
+        # A fresh USB-CDC open needs settle time: a command sent too early can
+        # arrive mid-enumeration and get silently mangled. Let the CLI come up.
         time.sleep(1.0)
         self._ser.reset_input_buffer()
         self._cmd("", wait_s=0.3)
@@ -141,12 +132,8 @@ class CatSnifferRX:
         self._cmd(f"set_sf {sf}")
         self._cmd(f"set_cr {cr}")
 
-        # Don't trust the per-command ack alone -- confirmed by hand that
-        # a mangled command can come back with an unrelated-looking error
-        # ("Command not found") while every command AFTER it acks clean,
-        # so a sweep can run start-to-finish tuned to the wrong frequency
-        # with no obvious signal anything went wrong. Read the config
-        # back and verify it actually stuck.
+        # A mangled command can ack as an unrelated error while later ones ack
+        # clean, so read the config back and verify it actually stuck.
         actual = self._read_config()
         bw_khz_expected = {0: 7.8, 1: 10.4, 2: 15.6, 3: 20.8, 4: 31.25,
                            5: 41.7, 6: 62.5, 7: 125, 8: 250}.get(bw_index)
@@ -190,11 +177,8 @@ class CatSnifferRX:
         while not self._stop.is_set():
             n = self._ser.in_waiting
             if not n:
-                # Short poll interval -- this thread competes with the
-                # main thread's CPU-bound LoRa baseband rendering
-                # (pwnsat_lora_tx.py) for the GIL; a longer sleep here
-                # made backlog buildup (see take_since()'s docstring)
-                # measurably worse in practice.
+                # Short poll: a longer sleep lets the RX backlog build up
+                # (see take_since()) while the main thread renders baseband.
                 time.sleep(0.005)
                 continue
             chunk = self._ser.read(n).decode("ascii", errors="replace")
@@ -257,17 +241,9 @@ class CatSnifferRX:
         the CatSniffer never stops listening, there's no separate
         "start/stop capture" step per probe.
 
-        Why "take" and not just "read": confirmed by hand (2026-07-17)
-        that a plain non-destructive read here produces real
-        duplicate-report bugs -- the reader thread
-        can fall behind while the main thread is busy CPU-bound
-        rendering a LoRa baseband (pwnsat_lora_tx.py), so a backlog of
-        several already-buffered beacon frames gets parsed all at once,
-        all stamped with nearly the same (late) `time.time()`. Left
-        un-consumed, that whole backlog would satisfy `>= t0` for every
-        subsequent probe's window until time finally moved past it,
-        getting the exact same frame reported against several unrelated
-        probes in a row."""
+        Consuming (not just reading) avoids duplicate reports: a backlog of
+        buffered frames stamped with nearly the same late time.time() would
+        otherwise satisfy `>= t0` for several later probes in a row."""
         with self._lock:
             matched = [f for f in self._frames if f.t_captured >= t0]
             if matched:

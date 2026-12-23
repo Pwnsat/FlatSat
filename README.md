@@ -2,9 +2,9 @@
 
 <img src="https://raw.githubusercontent.com/wiki/Pwnsat/FlatSat/flatsat-wiki-banner.png" alt="FlatSat Satellite Security Research Platform Banner" width="100%">
 
-# FlatSat v1.0
+# FlatSat v1.0.4
 
-**The world’s first open-source and hardware platform vulnerable-by-design, engineered specifically to learn space hacking adn aerospace cybersecurity.**
+**The world’s first open-source and hardware platform vulnerable-by-design, engineered specifically to learn space hacking and aerospace cybersecurity.**
 
 </div>
 
@@ -24,6 +24,7 @@ The project simulates critical real-world satellite subsystems, orbital telemetr
 * **Hack Real Vulnerabilities:** Explore and exploit firmware designed to simulate historical or realistic software failures in orbiting infrastructure.
 * **Join Space CTFs:** Participate in space-themed Capture The Flag challenges that simulate real satellite operation scenarios, turning your board into your own spacecraft.
 * **Prototype Your Payloads:** Use the onboard components to develop and test your own payload logic, radio communication, or telemetry systems before deploying larger projects.
+* **Run a Multi-Board Constellation:** Flash the [`Firmware-ISL/`](Firmware-ISL/) variant to link several boards over a dedicated inter-satellite radio — satellite-to-satellite beacons, commands, and relays, with each board's identity set at runtime (`NODE`).
 
 ---
 
@@ -43,6 +44,7 @@ FlatSat's physical architecture layout is fully accessible and designed for open
 ## Firmware & Attacks
 
 * **[`Firmware/`](Firmware/):** The vulnerable-by-design firmware source, a pre-built `.uf2` ready to flash (`Firmware/build/`), and `platformio.ini` to build it yourself. See [`Firmware/README.md`](Firmware/README.md) for the full diff against the public baseline.
+* **[`Firmware-ISL/`](Firmware-ISL/):** The inter-satellite-link (ISL) firmware variant — a single build for the whole fleet with a second LoRa radio for satellite-to-satellite links, plus the optional GPS-override demo build the `04`/`05` attacks use. Includes a pre-built `.uf2` (`Firmware-ISL/binaries/`) and `platformio.ini`.
 * **[`Attacks/`](Attacks/):** Eight attack scripts (`00`–`07`) exploiting the vulnerabilities above, each in an RF variant (HackRF/RTL-SDR) and a USB variant. See [`Attacks/README.md`](Attacks/README.md) for what's here, and the wiki (below) for the full step-by-step walkthrough of each one.
 
 ---

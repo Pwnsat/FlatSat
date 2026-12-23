@@ -15,11 +15,9 @@
 #define SPP_APID_IDLE 0b1111111111
 #define SPP_MAX_PAYLOAD_CHUNK 200
 #define SPP_PRIMARY_HEADER_LEN (6)
-// Secondary header content: a 4-byte monotonic session/command counter,
-// nothing cryptographic. No IV, no timestamp, no freshness validation --
-// this is the plain CCSDS structure only, opt-in per packet via the
-// SecHdr flag, parallel to (never replacing) the existing no-sec-header
-// path every other APID still uses.
+// Secondary header: a 4-byte monotonic counter, nothing cryptographic (no IV,
+// no timestamp, no freshness). Plain CCSDS structure only, opt-in per packet
+// via the SecHdr flag.
 #define SPP_SECONDARY_HEADER_LEN (4)
 
 #define HOST_TO_BE16(n)                                                        \
@@ -89,10 +87,9 @@ int spp_idle_build_packet(space_packet_t *space_packet);
 int spp_unpack_packet(space_packet_t *space_packet, const uint8_t *buffer,
                       uint16_t buffer_len);
 
-// Secured-format builders: prepend a SPP_SECONDARY_HEADER_LEN-byte counter
-// (big-endian) between the primary header and the payload, and set the
-// SecHdr flag accordingly. This is an additional packet format alongside
-// spp_tc/tm_build_packet above; callers choose which one to use per APID.
+// Secured-format builders: prepend a SPP_SECONDARY_HEADER_LEN-byte big-endian
+// counter between the primary header and the payload, and set the SecHdr flag.
+// An additional format alongside spp_tc/tm_build_packet above.
 int spp_tc_build_packet_secured(space_packet_t *space_packet, uint8_t flag,
                                 uint16_t apid, uint32_t sechdr_counter,
                                 const uint8_t *data, uint16_t data_len);

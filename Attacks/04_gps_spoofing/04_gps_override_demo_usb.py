@@ -63,6 +63,11 @@ def main() -> None:
     parser.add_argument("--port", default=None,
                         help="serial port for the USBRadioLink (default: autodetect)")
     parser.add_argument("--quiet", action="store_true")
+    parser.add_argument("--apid", type=lambda x: int(x, 0), default=GPS_OVERRIDE_APID,
+                        help=f"GPS-override APID (default {GPS_OVERRIDE_APID:#04x}; "
+                             f"the FlatSat-ISL debug build uses 0x16, as 0x14 is ISL_RELAY there)")
+    parser.add_argument("--encrypt", choices=["on", "off"], default="on",
+                        help="AES-wrap the telecommand (default on; use off on a secure-link-off bench)")
     args = parser.parse_args()
 
     print("=" * 66)
@@ -74,8 +79,8 @@ def main() -> None:
 
     payload = build_gps_override_payload(args.lat, args.lon, args.alt, args.sats)
 
-    with FlatSatUSB(port=args.port, encrypt=True, verbose=not args.quiet) as fsat:
-        fsat.send_raw_tc(GPS_OVERRIDE_APID, payload, seq=args.seq, listen_seconds=1.0)
+    with FlatSatUSB(port=args.port, encrypt=(args.encrypt == "on"), verbose=not args.quiet) as fsat:
+        fsat.send_raw_tc(args.apid, payload, seq=args.seq, listen_seconds=1.0)
 
     print(f"[+] Sent over USB. Check PWNSAT-C3's GPS/NAV panel and map -- the "
           f"position should jump to the target immediately (no wait for "

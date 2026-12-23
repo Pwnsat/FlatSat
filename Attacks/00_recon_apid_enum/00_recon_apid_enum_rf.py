@@ -123,8 +123,7 @@ def probe_apid(apid: int, *, seq: int, tx_gain: int, listen_s: float,
             return results
         if attempt < retries:
             print(f"    -> no matching response yet (attempt {attempt}/{retries}), "
-                  f"retrying (RF noise/packet loss -- not the old TX/RX turnaround "
-                  f"race, that's fixed by the CatSniffer now)...")
+                  f"retrying (RF noise/packet loss)...")
     print("    -> no response after all retries (RF noise, or the FlatSat "
           "stopped responding entirely; check PWNSAT-C3/serial if this keeps "
           "happening on every APID)")
@@ -147,11 +146,8 @@ def main() -> None:
                              "what the CatSniffer caught (default 0.6s -- replies "
                              "measured around 11-40ms, this is generous margin)")
     parser.add_argument("--retries", type=int, default=2,
-                        help="attempts per APID before giving up (default 2) -- "
-                             "now only covers genuine RF noise/packet loss, not "
-                             "the old TX/RX turnaround race (fixed by the "
-                             "CatSniffer, see TWO-RADIO SETUP note in this file's "
-                             "header)")
+                        help="attempts per APID before giving up (default 2; "
+                             "covers RF noise/packet loss)")
     parser.add_argument("--min-snr", type=float, default=0.0,
                         help="minimum SNR (dB) for a captured frame to be treated "
                              "as a real reply rather than our own TX leaking into "
