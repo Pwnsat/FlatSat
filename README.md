@@ -45,7 +45,7 @@ FlatSat's physical architecture layout is fully accessible and designed for open
 
 * **[`Firmware/`](Firmware/):** The vulnerable-by-design firmware source, a pre-built `.uf2` ready to flash (`Firmware/build/`), and `platformio.ini` to build it yourself. See [`Firmware/README.md`](Firmware/README.md) for the full diff against the public baseline.
 * **[`Firmware-ISL/`](Firmware-ISL/):** The inter-satellite-link (ISL) firmware variant — a single build for the whole fleet with a second LoRa radio for satellite-to-satellite links, plus the optional GPS-override demo build the `04`/`05` attacks use. Includes a pre-built `.uf2` (`Firmware-ISL/binaries/`) and `platformio.ini`.
-* **[`Attacks/`](Attacks/):** Eight attack scripts (`00`–`07`) exploiting the vulnerabilities above, each in an RF variant (HackRF/RTL-SDR) and a USB variant. See [`Attacks/README.md`](Attacks/README.md) for what's here, and the wiki (below) for the full step-by-step walkthrough of each one.
+* **[`Attacks/`](Attacks/):** Twenty-four attack scripts (`00`–`23`) exploiting the vulnerabilities above — the satellite space link (`00`–`07`, RF and USB), the PWNSAT-C3 ground portal (`08`–`17`, HTTP), and the inter-satellite link (`18`–`23`, RF). See [`Attacks/README.md`](Attacks/README.md) for the full index and each folder's own walkthrough.
 
 ---
 
