@@ -20,7 +20,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
 
 from flatsat_usb import FlatSatUSB  # noqa: E402
 
-# PWNSAT-C3's actual port is 8791 (the RF version hardcodes a stale 8000).
 C3_BASE_URL = "http://127.0.0.1:8791"
 C3_LOGIN = {"username": "pwnsat", "password": "pwnsat"}
 

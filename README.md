@@ -43,6 +43,7 @@ FlatSat's physical architecture layout is fully accessible and designed for open
 ## Firmware & Attacks
 
 * **[`Firmware/`](Firmware/):** The vulnerable-by-design firmware source, a pre-built `.uf2` ready to flash (`Firmware/build/`), and `platformio.ini` to build it yourself. See [`Firmware/README.md`](Firmware/README.md) for the full diff against the public baseline.
+* **[`Firmware-ISL/`](Firmware-ISL/):** The inter-satellite-link (ISL) firmware variant — a single build for the whole fleet with a second LoRa radio for satellite-to-satellite links, plus the optional GPS-override demo build the `04`/`05` attacks use. Includes a pre-built `.uf2` (`Firmware-ISL/binaries/`) and `platformio.ini`.
 * **[`Attacks/`](Attacks/):** Eight attack scripts (`00`–`07`) exploiting the vulnerabilities above, each in an RF variant (HackRF/RTL-SDR) and a USB variant. See [`Attacks/README.md`](Attacks/README.md) for what's here, and the wiki (below) for the full step-by-step walkthrough of each one.
 
 ---

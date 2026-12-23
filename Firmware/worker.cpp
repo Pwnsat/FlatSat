@@ -971,13 +971,11 @@ static void telemetrySPPTransmitPingAck(void) {
 }
 
 // Secured-format PING ACK: same payload as telemetrySPPTransmitPingAck(),
-// built with a secondary header (a plain 4-byte counter, echoed back from
-// the request) via spp_tm_build_packet_secured(). Deliberately always
-// cleartext -- this pass only implements the CCSDS secondary-header
-// structure, not the crypto/security part (no IV, no freshness check), so
-// it stays independent of secure_link's on/off state rather than half-wire
-// it into a decrypt path that was never designed around a header offset.
-// See the matching bypass in commandHandlerInternal() for the receive side.
+// built with a secondary header (a plain 4-byte counter echoed from the
+// request) via spp_tm_build_packet_secured(). Always cleartext: this is the
+// CCSDS secondary-header structure only, no crypto (no IV, no freshness), so
+// it is independent of secure_link's state. See the matching receive bypass
+// in commandHandlerInternal().
 static void telemetrySPPTransmitPingAckSecured(uint32_t counter) {
   uint8_t buffer[5] = {SPACECRAFT_ID, 0x41, 0x43, 0x4b, 0x00};
 
@@ -1484,11 +1482,8 @@ void telemetryRadioWorker(void) {
 void commandApidHandler(space_packet_t *space_packet, command_source_t source) {
   uint16_t apid = space_packet->header.identification & 0x7FF;
   if (apid == SPP_APID_TC_PING) {
-    // Pilot APID for the secondary-header format: same command, same
-    // effect either way -- the SecHdr bit (already reconstructed in host
-    // order by spp_unpack_packet) picks which reply format to use. The
-    // legacy no-sec-header PING (still the default for every other tool
-    // in this repo) is untouched.
+    // Pilot APID for the secondary-header format: the SecHdr bit (reconstructed
+    // in host order by spp_unpack_packet) picks which reply format to use.
     const uint8_t has_sec_header =
         (space_packet->header.identification >> 11) & 0x01;
     if (has_sec_header == SPP_SECHEAD_FLAG_PRESENT) {
@@ -1653,12 +1648,9 @@ static void commandHandlerInternal(uint8_t *buffer, uint16_t buffer_len,
     return;
   }
 
-  // Secured-format PING pilot: bypasses secureLinkDecodeInPlace entirely,
-  // same reasoning as telemetrySPPTransmitPingAckSecured() above -- no
-  // crypto/security semantics implemented yet, so this stays independent
-  // of secure_link's state instead of assuming a decrypt path that has no
-  // concept of a secondary-header offset. The ground-station gate below
-  // still applies, same as every other command.
+  // Secured-format PING pilot: bypasses secureLinkDecodeInPlace (the
+  // secondary-header format carries no crypto), same as the ACK side above.
+  // The ground-station gate below still applies.
   const uint8_t has_sec_header =
       (space_packet.header.identification >> 11) & 0x01;
   if (apid == SPP_APID_TC_PING && has_sec_header == SPP_SECHEAD_FLAG_PRESENT) {
