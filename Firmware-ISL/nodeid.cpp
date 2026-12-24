@@ -56,4 +56,14 @@ bool nodeIdStore(uint8_t node_id) {
   s_node_id = node_id;
   return true;
 }
+
+void nodeIdClear(void) {
+  /* Invalidate the stored blob so the board comes up unassigned -> SOLO mode
+   * (the ISL radio is never configured). */
+  for (uint8_t i = 0; i < NODEID_BLOB_LEN; i++) {
+    EEPROM.write(NODEID_EEPROM_BASE + i, 0xFF);
+  }
+  EEPROM.commit();
+  s_node_id = 0x00;
+}
 #endif // ARDUINO

@@ -84,7 +84,11 @@ typedef enum {
 } console_mode_t;
 
 static spacecan_reassembly_ctx_t s_reassembly = {0};
-static console_mode_t s_mode = CONSOLE_MODE_MENU;
+/* Plug-and-play: boot straight into quiet mode so the binary CDC streams SPP
+ * telemetry for the ground station (C3 / IDS / bridge) with no one touching the
+ * text console. The interactive menu is still one 'M' keypress away, and the
+ * mode keys (1-5) work from here too, so 'NODE <letter>' is still reachable. */
+static console_mode_t s_mode = CONSOLE_MODE_IDLE;
 static bool s_hint_printed = false;
 static uint8_t s_battery_charge = 80;
 static unsigned long s_last_status_ms = 0;
@@ -483,13 +487,29 @@ static void scProcessLine(char *line) {
   } else if (strncmp(line, "SC RESET ", 9) == 0) {
     scHandleReset(line + 9);
   } else if (strncasecmp(line, "NODE ", 5) == 0) {
-    // v2.0.0: assign this board's logical ISL node id and persist it to flash.
-    uint8_t id = islNodeIdFromLetter(line[5]);
-    if (id == 0x00 || !nodeIdStore(id)) {
-      Serial.println("[NODE] invalid id -- use a letter A..Z, e.g. NODE C");
+    // Assign this board's logical ISL node id (persisted to flash) to join a
+    // constellation, or 'NODE SOLO' to go back to single-board mode (ISL off).
+    // Either change reboots so the ISL radio comes up (or stays off) cleanly.
+    if (strncasecmp(line + 5, "SOLO", 4) == 0 ||
+        strncasecmp(line + 5, "OFF", 3) == 0) {
+      nodeIdClear();
+      Serial.println("[NODE] SOLO mode saved (ISL off) -- rebooting to apply...");
+      Serial.flush();
+      delay(50);
+      rp2040.reboot();
     } else {
-      Serial.printf("[NODE] this board is now SAT-%c (0x%02X), saved to flash\r\n",
-                    islNodeIdToLetter(id), id);
+      uint8_t id = islNodeIdFromLetter(line[5]);
+      if (id == 0x00 || !nodeIdStore(id)) {
+        Serial.println("[NODE] invalid id -- use a letter A..Z (e.g. NODE C), "
+                       "or NODE SOLO for single-board mode");
+      } else {
+        Serial.printf("[NODE] this board is now SAT-%c (0x%02X), saved -- "
+                      "rebooting to bring ISL up...\r\n",
+                      islNodeIdToLetter(id), id);
+        Serial.flush();
+        delay(50);
+        rp2040.reboot();
+      }
     }
   } else {
     Serial.println(

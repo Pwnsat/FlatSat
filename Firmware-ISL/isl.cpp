@@ -75,6 +75,12 @@ static float isl_last_snr = 0.0f;
 static bool isl_reply_route = false;
 static uint8_t isl_reply_peer = ISL_NODE_BROADCAST;
 
+/* Solo vs ISL. True only when a node id is assigned AND the ISL radio was
+ * brought up. In solo mode (no node id) the ISL radio is never configured: spi0
+ * is left entirely to the ground radio and the board emits no ISL beacons, so a
+ * single board behaves exactly like the non-ISL firmware. */
+static bool s_isl_active = false;
+
 /* Watchdog: the two SX1262 share spi0. A corrupt read-back can
  * leave radioIsl wedged -- transmits failing with CHIP_NOT_FOUND, or deaf --
  * until a power cycle. These bound how long that is tolerated before the
@@ -397,16 +403,28 @@ static void islFrameReceived(uint8_t *buffer, uint16_t len, float rssi,
 void islConfigure(void) {
   nodeIdBegin();
   if (!nodeIdIsAssigned()) {
-    Serial.println("[WARN] node id UNASSIGNED -- running standalone as SAT-A. "
-                   "Set one with: NODE <A|B|C>");
+    // SOLO mode: no node id assigned. Do NOT bring up the ISL radio at all --
+    // leave spi0 to the ground radio and send no beacons, so one board is as
+    // stable as the non-ISL firmware. Run 'NODE <A|B|...>' to join a
+    // constellation; the board reboots to bring the ISL link up.
+    s_isl_active = false;
+    Serial.println("[INFO] SOLO mode: no node id -- ISL radio OFF. "
+                   "Run 'NODE <A|B|...>' to join a constellation.");
+    return;
   }
   islRadioConfigure();
   islRadioRegisterCb(islFrameReceived);
+  s_isl_active = true;
   Serial.printf("[INFO] ISL role %s, node 0x%02X, peer 0x%02X\r\n",
                 islRoleName(), islSelfId(), islPeerId());
 }
 
+bool islActive(void) { return s_isl_active; }
+
 void islWorker(void) {
+  if (!s_isl_active) {
+    return;  // SOLO mode: the ISL radio was never configured, nothing to do.
+  }
   islRadioCheckPacketReceived();
 
   // Watchdog. Re-initialize radioIsl in place when it looks wedged -- a run of

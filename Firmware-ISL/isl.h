@@ -80,6 +80,10 @@ void islConfigure(void);
 /** @brief Called from loop(): drains anything the ISL radio received. */
 void islWorker(void);
 
+/** @brief True when ISL is active (a node id is assigned and the radio is up).
+ *  False in solo mode, where the ISL radio is never configured. */
+bool islActive(void);
+
 /** @brief Wrap one SPP packet and put it on the link. */
 bool islSendPacket(uint8_t dst, uint8_t flags, const uint8_t *spp,
                    uint16_t spp_len);

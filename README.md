@@ -2,7 +2,7 @@
 
 <img src="https://raw.githubusercontent.com/wiki/Pwnsat/FlatSat/flatsat-wiki-banner.png" alt="FlatSat Satellite Security Research Platform Banner" width="100%">
 
-# FlatSat v1.0.4
+# FlatSat v1.0.6
 
 **The world’s first open-source and hardware platform vulnerable-by-design, engineered specifically to learn space hacking and aerospace cybersecurity.**
 
@@ -44,7 +44,7 @@ FlatSat's physical architecture layout is fully accessible and designed for open
 ## Firmware & Attacks
 
 * **[`Firmware/`](Firmware/):** The vulnerable-by-design firmware source, a pre-built `.uf2` ready to flash (`Firmware/build/`), and `platformio.ini` to build it yourself. See [`Firmware/README.md`](Firmware/README.md) for the full diff against the public baseline.
-* **[`Firmware-ISL/`](Firmware-ISL/):** The inter-satellite-link (ISL) firmware variant — a single build for the whole fleet with a second LoRa radio for satellite-to-satellite links, plus the optional GPS-override demo build the `04`/`05` attacks use. Includes a pre-built `.uf2` (`Firmware-ISL/binaries/`) and `platformio.ini`.
+* **[`Firmware-ISL/`](Firmware-ISL/):** The inter-satellite-link (ISL) firmware variant — a single build for the whole fleet with a second LoRa radio for satellite-to-satellite links, plus the optional GPS-override demo build the `04`/`05` attacks use. **It also runs on a single board:** with no node id assigned it boots in SOLO mode with the ISL radio off, so one FlatSat behaves just like `Firmware/`; assign a node (`NODE <A|B|...>`) only when you have more boards to link. See [`Firmware-ISL/README.md`](Firmware-ISL/README.md) → "Use it solo or in a constellation". Includes a pre-built `.uf2` (`Firmware-ISL/binaries/`) and `platformio.ini`.
 * **[`Attacks/`](Attacks/):** Twenty-four attack scripts (`00`–`23`) exploiting the vulnerabilities above — the satellite space link (`00`–`07`, RF and USB), the PWNSAT-C3 ground portal (`08`–`17`, HTTP), and the inter-satellite link (`18`–`23`, RF). See [`Attacks/README.md`](Attacks/README.md) for the full index and each folder's own walkthrough.
 
 ---
