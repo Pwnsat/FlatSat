@@ -59,6 +59,16 @@ command, and how to confirm it worked. The space attacks (`00`–`07`) also
 have a full wiki walkthrough:
 **[Attack Walkthroughs (00–07)](https://github.com/Pwnsat/FlatSat/wiki/Attack-Walkthroughs-00-07)**.
 
+## Seasonal challenge
+
+| Folder | Challenge |
+| --- | --- |
+| [`santa1/`](santa1/) | A guided, console-driven walk through the ISL's transitive trust (`20`/`21`) — fire a real `SET_THRUSTER` the ground never authorized, **solvable on a single board**. |
+
+Unlike the numbered attacks, this one needs no exploit script: the
+vulnerability is built into the firmware and you drive it from the board's
+console (menu key `4`).
+
 ## Dependency: PWNSAT-C3
 
 None of these scripts vendor their own SPP/CCSDS codec or AES implementation —
